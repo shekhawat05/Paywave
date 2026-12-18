@@ -1,0 +1,18 @@
+server:
+  port: 8761
+
+spring:
+  application:
+    name: discovery-server
+
+eureka:
+  instance:
+    hostname: localhost
+  client:
+    # This IS the registry, so it does not register with itself or fetch the registry from anyone
+    register-with-eureka: false
+    fetch-registry: false
+  server:
+    # Local demo: start answering straight away and do not hold on to dead instances
+    wait-time-in-ms-when-sync-empty: 0
+    enable-self-preservation: false

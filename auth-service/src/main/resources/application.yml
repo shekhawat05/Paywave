@@ -1,0 +1,57 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: auth-service
+
+  # Database per service: nobody else can read or write this service's tables
+  datasource:
+    url: jdbc:h2:mem:authdb;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  h2:
+    console:
+      enabled: true   # http://localhost:8081/h2-console  (JDBC URL: jdbc:h2:mem:authdb)
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all                      # leader + in-sync replicas must have it before we call it sent
+      properties:
+        enable.idempotence: true     # producer retries never create duplicates in the log
+    consumer:
+      group-id: auth-service   # one group per service: every service gets its own copy of each event
+      auto-offset-reset: earliest
+      # ErrorHandlingDeserializer wraps the real deserializer, so a garbage message becomes a
+      # DeserializationException we can send to the DLT, instead of crashing the consumer in a loop
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: com.paywave.common.events
+
+jwt:
+  # Must match the gateway. Demo value only - in real life load it from a secret store.
+  secret: ${JWT_SECRET:paywave-demo-secret-key-change-me-in-production-0123456789}
+  expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
