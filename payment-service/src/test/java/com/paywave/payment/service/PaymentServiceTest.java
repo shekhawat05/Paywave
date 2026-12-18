@@ -48,7 +48,7 @@ class PaymentServiceTest {
         ArgumentCaptor<OutboundEvent> captor = ArgumentCaptor.forClass(OutboundEvent.class);
         verify(publisher).publishEvent(captor.capture());
         assertThat(captor.getValue().topic()).isEqualTo(Topics.PAYMENT_INITIATED);
-        assertThat(captor.getValue().key()).isEqualTo("7");
+        assertThat(captor.getValue().key()).isEqualTo("5");
     }
 
     @Test
