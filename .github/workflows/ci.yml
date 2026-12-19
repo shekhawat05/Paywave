@@ -1,4 +1,4 @@
-name: PayWave CI
+name: CI/CD
 
 on:
   push:
@@ -7,10 +7,10 @@ on:
     branches: [ main ]
 
 jobs:
-  build-and-test:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
+      - name: Check out code
         uses: actions/checkout@v4
 
       - name: Set up Java 17
@@ -20,11 +20,24 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: Build and run tests
+      - name: Build and test
         run: mvn -B verify
 
-      - name: Upload jars
-        uses: actions/upload-artifact@v4
+  deploy:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to EC2 over SSH
+        uses: appleboy/ssh-action@v1
         with:
-          name: paywave-jars
-          path: '**/target/*.jar'
+          host: ${{ secrets.EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_SSH_KEY }}
+          command_timeout: 20m
+          script: |
+            cd ~/Paywave
+            git pull
+            docker compose up -d kafka
+            ./stop-all.sh
+            ./run-all.sh
