@@ -36,7 +36,7 @@ public class NotificationService {
     @Transactional
     public void welcome(UserRegisteredEvent e) {
         send(e.eventId(), e.userId(), Channel.EMAIL, "Welcome to PayWave",
-                "Hi " + e.fullName() + ", your PayWave account and wallet are ready.");
+                "Hi " + e.fullName() + ", Welcome aboard! Your PayWave wallet is ready.");
     }
 
     @Transactional
